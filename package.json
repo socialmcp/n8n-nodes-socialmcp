@@ -1,0 +1,65 @@
+{
+	"name": "n8n-nodes-socialmcp",
+	"version": "0.1.0",
+	"description": "Post and schedule to X, LinkedIn and more from n8n with SocialMCP, without your own developer app or API keys for each network.",
+	"license": "MIT",
+	"homepage": "https://getsocialmcp.com/docs/api",
+	"keywords": [
+		"n8n-community-node-package",
+		"n8n",
+		"socialmcp",
+		"social media",
+		"x",
+		"twitter",
+		"linkedin",
+		"bluesky",
+		"schedule posts"
+	],
+	"author": {
+		"name": "SocialMCP",
+		"email": "hello@getsocialmcp.com",
+		"url": "https://getsocialmcp.com"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/socialmcp/n8n-nodes-socialmcp.git"
+	},
+	"bugs": "https://github.com/socialmcp/n8n-nodes-socialmcp/issues",
+	"scripts": {
+		"build": "n8n-node build",
+		"build:watch": "tsc --watch",
+		"dev": "n8n-node dev",
+		"lint": "n8n-node lint",
+		"lint:fix": "n8n-node lint --fix",
+		"typecheck": "tsc --noEmit",
+		"test": "vitest run",
+		"release": "n8n-node release",
+		"prepublishOnly": "n8n-node prerelease",
+		"test:e2e": "node test/e2e/run.mjs"
+	},
+	"files": [
+		"dist"
+	],
+	"n8n": {
+		"n8nNodesApiVersion": 1,
+		"strict": true,
+		"credentials": [
+			"dist/credentials/SocialMcpApi.credentials.js"
+		],
+		"nodes": [
+			"dist/nodes/SocialMcp/SocialMcp.node.js"
+		]
+	},
+	"devDependencies": {
+		"@n8n/node-cli": "^0.58.9",
+		"eslint": "9.39.4",
+		"n8n-workflow": "^2.49.7",
+		"prettier": "3.8.3",
+		"release-it": "20.2.0",
+		"typescript": "5.9.3",
+		"vitest": "^3.2.4"
+	},
+	"peerDependencies": {
+		"n8n-workflow": "*"
+	}
+}

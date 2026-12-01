@@ -1,0 +1,204 @@
+{
+	"name": "SocialMCP: schedule, find, cancel and delete a post",
+	"nodes": [
+		{
+			"parameters": {},
+			"id": "5d0c7a52-0d3b-4c39-9a51-0a8f6d0c1b00",
+			"name": "Start",
+			"type": "n8n-nodes-base.manualTrigger",
+			"typeVersion": 1,
+			"position": [
+				0,
+				0
+			]
+		},
+		{
+			"parameters": {
+				"resource": "account",
+				"operation": "getAll",
+				"returnAll": false,
+				"limit": 1
+			},
+			"id": "5d0c7a52-0d3b-4c39-9a51-0a8f6d0c1b01",
+			"name": "First account",
+			"type": "n8n-nodes-socialmcp.socialMcp",
+			"typeVersion": 1,
+			"position": [
+				240,
+				0
+			],
+			"credentials": {
+				"socialMcpApi": {
+					"id": "",
+					"name": "SocialMCP API"
+				}
+			}
+		},
+		{
+			"parameters": {
+				"resource": "post",
+				"operation": "create",
+				"content": "text",
+				"text": "Trying SocialMCP from n8n (scheduled a month out, then canceled)",
+				"postTo": "accounts",
+				"accounts": "={{ [$json.id] }}",
+				"when": "schedule",
+				"scheduledAt": "={{ $now.plus({ days: 31 }).startOf('minute').toISO() }}"
+			},
+			"id": "5d0c7a52-0d3b-4c39-9a51-0a8f6d0c1b02",
+			"name": "Schedule post",
+			"type": "n8n-nodes-socialmcp.socialMcp",
+			"typeVersion": 1,
+			"position": [
+				480,
+				0
+			],
+			"credentials": {
+				"socialMcpApi": {
+					"id": "",
+					"name": "SocialMCP API"
+				}
+			}
+		},
+		{
+			"parameters": {
+				"resource": "post",
+				"operation": "getAll",
+				"returnAll": true,
+				"filters": {
+					"status": [
+						"scheduled"
+					],
+					"from": "={{ DateTime.fromISO($json.scheduledAt).minus({ minutes: 1 }).toISO() }}",
+					"to": "={{ DateTime.fromISO($json.scheduledAt).plus({ minutes: 1 }).toISO() }}"
+				}
+			},
+			"id": "5d0c7a52-0d3b-4c39-9a51-0a8f6d0c1b03",
+			"name": "Find it",
+			"type": "n8n-nodes-socialmcp.socialMcp",
+			"typeVersion": 1,
+			"position": [
+				720,
+				0
+			],
+			"credentials": {
+				"socialMcpApi": {
+					"id": "",
+					"name": "SocialMCP API"
+				}
+			}
+		},
+		{
+			"parameters": {
+				"resource": "post",
+				"operation": "cancel",
+				"postId": {
+					"__rl": true,
+					"mode": "id",
+					"value": "={{ $('Schedule post').first().json.id }}"
+				}
+			},
+			"id": "5d0c7a52-0d3b-4c39-9a51-0a8f6d0c1b04",
+			"name": "Cancel post",
+			"type": "n8n-nodes-socialmcp.socialMcp",
+			"typeVersion": 1,
+			"position": [
+				960,
+				0
+			],
+			"credentials": {
+				"socialMcpApi": {
+					"id": "",
+					"name": "SocialMCP API"
+				}
+			},
+			"executeOnce": true
+		},
+		{
+			"parameters": {
+				"resource": "post",
+				"operation": "delete",
+				"postId": {
+					"__rl": true,
+					"mode": "id",
+					"value": "={{ $('Schedule post').first().json.id }}"
+				}
+			},
+			"id": "5d0c7a52-0d3b-4c39-9a51-0a8f6d0c1b05",
+			"name": "Delete post",
+			"type": "n8n-nodes-socialmcp.socialMcp",
+			"typeVersion": 1,
+			"position": [
+				1200,
+				0
+			],
+			"credentials": {
+				"socialMcpApi": {
+					"id": "",
+					"name": "SocialMCP API"
+				}
+			},
+			"executeOnce": true
+		}
+	],
+	"connections": {
+		"Start": {
+			"main": [
+				[
+					{
+						"node": "First account",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"First account": {
+			"main": [
+				[
+					{
+						"node": "Schedule post",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Schedule post": {
+			"main": [
+				[
+					{
+						"node": "Find it",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Find it": {
+			"main": [
+				[
+					{
+						"node": "Cancel post",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Cancel post": {
+			"main": [
+				[
+					{
+						"node": "Delete post",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		}
+	},
+	"settings": {
+		"executionOrder": "v1"
+	}
+}

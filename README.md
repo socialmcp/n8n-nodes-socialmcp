@@ -1,0 +1,119 @@
+# n8n-nodes-socialmcp
+
+Post and schedule to X, LinkedIn and every network [SocialMCP](https://getsocialmcp.com) supports, straight
+from your n8n workflows. **No developer app and no API keys for each network**: connect your accounts in
+SocialMCP once, paste one SocialMCP API key into n8n, and post.
+
+- Post now, schedule for a date, or add to your queue (the next open **posting slot** of each account).
+- Single posts and threads, with images and videos.
+- A network's own version of the post (say, a longer LinkedIn text next to an X thread).
+- SocialMCP checks the length for every network before it accepts a post, so a too-long post fails in n8n
+  with a clear message instead of failing later on the network.
+- Safe to retry: every post carries an idempotency key, so n8n's **Retry On Fail** never posts twice.
+- Works as a tool for n8n's **AI Agent**.
+
+[Installation](#installation) · [Credentials](#credentials) · [Operations](#operations) ·
+[Usage](#usage) · [Example workflows](#example-workflows) · [Compatibility](#compatibility) ·
+[Resources](#resources)
+
+## Installation
+
+In n8n, open **Settings → Community Nodes → Install**, enter `n8n-nodes-socialmcp` and confirm. On n8n
+Cloud, search for **SocialMCP** in the nodes panel.
+
+See n8n's [community nodes installation guide](https://docs.n8n.io/integrations/community-nodes/installation/)
+for self-hosted setups.
+
+## Credentials
+
+1. Sign up at [getsocialmcp.com](https://getsocialmcp.com) (start free, no card needed) and connect your X,
+   LinkedIn or other accounts.
+2. Create an API key in **Settings → Developers**:
+   [getsocialmcp.com/app/settings?section=developers](https://getsocialmcp.com/app/settings?section=developers).
+3. In n8n, create a **SocialMCP API** credential and paste the key. Leave **Base URL** as it is.
+
+n8n checks the key when you save the credential.
+
+## Operations
+
+| Resource | Operations |
+|---|---|
+| **Post** | Create (post now, schedule, or next posting slot), Get, Get Many (status and date filters, Return All), Update, Cancel, Retry, Delete (optionally also from the networks) |
+| **Media** | Upload (image or video from a binary field), Add From URL |
+| **Account** | Get Many (your connected accounts) |
+| **Network** | Get Many (networks you can post to, with their character, thread and image limits) |
+| **Posting Slot** | Get Open (free slots in a date range), Get Next (where a new post would go) |
+
+Accounts, networks and posts are picked from dropdowns, or set by ID with an expression.
+
+## Usage
+
+### Post to X and LinkedIn
+
+**Post → Create**, Content **Single Post**, Text `{{ $json.title }} {{ $json.link }}`, Post To
+**Networks** → X and LinkedIn, When **Post Now**.
+
+### Add to your queue
+
+Set **When** to **Next Posting Slot**. Each account's post goes into its next free posting slot (set
+your slots in SocialMCP). Use **Posting Slot → Get Next** first to see where it would land.
+
+### Threads
+
+Content **Thread** lets you type the parts. **Thread From a List** takes the parts from an expression,
+for example the output of an AI step: `{{ $json.parts }}` where `parts` is `["First", "Second"]` or
+`[{ "text": "First", "mediaIds": ["med_..."] }]`. Networks without threads (like LinkedIn) get the parts
+as one post, or set a **Network Version** for them under Additional Fields.
+
+### Images and videos
+
+Put **Media → Upload** after a node that outputs a file (HTTP Request, Google Drive, Read Files…). It
+returns a media `id`; use it in **Media IDs** on the Create step, for example `{{ $json.id }}`. Images (JPG,
+PNG, WebP, GIF) up to 5 MB, videos (MP4, MOV) up to 1 GB; large videos are sent in parts. **Add From URL**
+takes a public link instead (Dropbox and Google Drive share links work).
+
+### Errors
+
+SocialMCP's error message is shown in n8n, with its `code` (for example `too_long` with the length and the
+limit). A posting limit (HTTP 429) is never retried, because trying again won't change it; pick a later
+time or the next posting slot instead. Turn on **Continue On Fail** to route failed items onward.
+
+### AI Agent
+
+Connect the node to an AI Agent as a tool. The agent can draft and schedule posts, check open posting
+slots and list what's planned.
+
+## Example workflows
+
+- [`examples/rss-to-x-and-linkedin.json`](examples/rss-to-x-and-linkedin.json): new blog posts from an RSS
+  feed go into your queue on X and LinkedIn.
+- [`examples/schedule-and-cancel.json`](examples/schedule-and-cancel.json): schedules a post a month out,
+  lists it, then cancels and deletes it. Handy to try your setup without posting anything.
+
+Import them in n8n with **Workflows → Import from File**, then pick your SocialMCP credential.
+
+## Compatibility
+
+Built and tested with n8n 2.49 (`n8nNodesApiVersion` 1).
+
+## Resources
+
+- [SocialMCP API docs](https://getsocialmcp.com/docs/api)
+- [n8n community nodes documentation](https://docs.n8n.io/integrations/#community-nodes)
+
+## Development
+
+```sh
+npm install
+npm run lint        # n8n's community node rules (the same checks n8n runs before verifying)
+npm test            # runs the node's execute() against a local fake SocialMCP API
+npm run dev         # n8n with this node loaded, rebuilt on change
+```
+
+`npm run test:e2e` runs `examples/schedule-and-cancel.json` and `test/e2e/media.json` in a real n8n
+(installed in `.n8n-e2e`, Node 24) against the SocialMCP API in `SOCIALMCP_TEST_BASE_URL` with
+`SOCIALMCP_TEST_API_KEY`. It schedules a post a month out and deletes it: nothing is published.
+
+## License
+
+[MIT](LICENSE)

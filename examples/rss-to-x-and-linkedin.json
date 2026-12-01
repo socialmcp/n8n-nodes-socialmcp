@@ -1,0 +1,37 @@
+{
+	"name": "Blog RSS to X and LinkedIn queue",
+	"nodes": [
+		{
+			"parameters": {
+				"pollTimes": { "item": [{ "mode": "everyHour" }] },
+				"feedUrl": "https://example.com/blog/rss.xml"
+			},
+			"id": "8f0b7a52-0d3b-4c39-9a51-0a8f6d0c1a01",
+			"name": "New blog post",
+			"type": "n8n-nodes-base.rssFeedReadTrigger",
+			"typeVersion": 1,
+			"position": [0, 0]
+		},
+		{
+			"parameters": {
+				"resource": "post",
+				"operation": "create",
+				"content": "text",
+				"text": "={{ $json.title }}\n\n{{ $json.link }}",
+				"postTo": "networks",
+				"networks": ["x", "linkedin"],
+				"when": "next"
+			},
+			"id": "8f0b7a52-0d3b-4c39-9a51-0a8f6d0c1a02",
+			"name": "Add to SocialMCP queue",
+			"type": "n8n-nodes-socialmcp.socialMcp",
+			"typeVersion": 1,
+			"position": [260, 0],
+			"credentials": { "socialMcpApi": { "id": "", "name": "SocialMCP API" } }
+		}
+	],
+	"connections": {
+		"New blog post": { "main": [[{ "node": "Add to SocialMCP queue", "type": "main", "index": 0 }]] }
+	},
+	"settings": { "executionOrder": "v1" }
+}
