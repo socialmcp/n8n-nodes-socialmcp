@@ -405,6 +405,14 @@ export const postFields: INodeProperties[] = [
 				default: '',
 				description: 'Posts scheduled before this time',
 			},
+			{
+				displayName: 'Updated Since',
+				name: 'updatedSince',
+				type: 'dateTime',
+				default: '',
+				description:
+					'Posts that changed at or after this time: published, failed, edited or moved. The least recently changed come first. Use the Updated At of the last post you handled to catch everything since.',
+			},
 		],
 	},
 	{

@@ -47,7 +47,8 @@
 			"dist/credentials/SocialMcpApi.credentials.js"
 		],
 		"nodes": [
-			"dist/nodes/SocialMcp/SocialMcp.node.js"
+			"dist/nodes/SocialMcp/SocialMcp.node.js",
+			"dist/nodes/SocialMcpTrigger/SocialMcpTrigger.node.js"
 		]
 	},
 	"devDependencies": {

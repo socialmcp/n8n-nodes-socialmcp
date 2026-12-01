@@ -6,11 +6,13 @@ import type {
 	IExecuteFunctions,
 	IHttpRequestOptions,
 	ILoadOptionsFunctions,
+	IPollFunctions,
 	INode,
 	INodeExecutionData,
 } from 'n8n-workflow';
 import { SocialMcpApi } from '../credentials/SocialMcpApi.credentials';
 import { SocialMcp } from '../nodes/SocialMcp/SocialMcp.node';
+import { SocialMcpTrigger } from '../nodes/SocialMcpTrigger/SocialMcpTrigger.node';
 
 /**
  * A stand-in for n8n's execute and load-options contexts. It does what n8n does for this node:
@@ -42,9 +44,9 @@ const node: INode = {
 };
 
 /** Defaults the node's own description gives each parameter, for the current resource and operation. */
-function defaults(params: IDataObject): IDataObject {
+function defaults(params: IDataObject, properties = new SocialMcp().description.properties): IDataObject {
 	const out: IDataObject = {};
-	for (const p of new SocialMcp().description.properties) {
+	for (const p of properties) {
 		const show = p.displayOptions?.show ?? {};
 		const visible = Object.entries(show).every(([k, values]) =>
 			(values as unknown[]).includes(params[k] ?? out[k]),
@@ -154,6 +156,38 @@ export async function runNode(params: IDataObject, opts: HarnessOptions, items: 
 	const { execute } = contexts(params, items, opts);
 	const [out] = await new SocialMcp().execute.call(execute);
 	return out;
+}
+
+/**
+ * Runs the SocialMCP Trigger's poll() like n8n does: parameters with their defaults (no item index),
+ * the node's static data kept by the caller between polls, and the mode ('trigger' when the workflow is
+ * active, 'manual' when testing in the editor).
+ */
+export async function runPoll(
+	params: IDataObject,
+	opts: HarnessOptions,
+	staticData: IDataObject,
+	mode: 'trigger' | 'manual' = 'trigger',
+) {
+	const all = { ...defaults(params, new SocialMcpTrigger().description.properties), ...params };
+	const { execute } = contexts(all, [], opts);
+	const poll = {
+		getNode: () => ({ ...node, name: 'SocialMCP Trigger', type: 'n8n-nodes-socialmcp.socialMcpTrigger' }),
+		getCredentials: execute.getCredentials,
+		getTimezone: execute.getTimezone,
+		helpers: { ...execute.helpers, returnJsonArray: (items: IDataObject[]) => items.map((json) => ({ json })) },
+		getMode: () => mode,
+		getWorkflowStaticData: (type: string) => {
+			if (type !== 'node') throw new Error(`Unexpected static data ${type}`);
+			return staticData;
+		},
+		getNodeParameter: (name: string, fallback?: unknown) => {
+			const value = name in all ? all[name] : fallback;
+			if (value === undefined) throw new Error(`Could not get parameter '${name}'`);
+			return value;
+		},
+	} as unknown as IPollFunctions;
+	return await new SocialMcpTrigger().poll.call(poll);
 }
 
 export function loadContext(params: IDataObject, opts: HarnessOptions) {

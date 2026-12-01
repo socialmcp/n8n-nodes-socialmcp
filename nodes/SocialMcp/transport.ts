@@ -6,6 +6,7 @@ import {
 	type IHttpRequestMethods,
 	type IHttpRequestOptions,
 	type ILoadOptionsFunctions,
+	type IPollFunctions,
 	type JsonObject,
 } from 'n8n-workflow';
 import { VERSION } from './version';
@@ -13,7 +14,7 @@ import { VERSION } from './version';
 export const CREDENTIAL = 'socialMcpApi';
 export const DEFAULT_BASE_URL = 'https://getsocialmcp.com/api/v1';
 
-type Context = IExecuteFunctions | ILoadOptionsFunctions;
+type Context = IExecuteFunctions | ILoadOptionsFunctions | IPollFunctions;
 
 interface FullResponse {
 	statusCode: number;

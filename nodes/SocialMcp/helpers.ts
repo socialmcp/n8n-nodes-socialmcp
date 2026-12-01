@@ -102,6 +102,7 @@ export function simplifyPost(post: IDataObject): IDataObject {
 		parts: ((post.parts as IDataObject[] | undefined) ?? []).map((p) => p.text),
 		scheduledAt: post.scheduledAt,
 		publishedAt: post.publishedAt,
+		updatedAt: post.updatedAt,
 		networks: [...new Set(targets.map((t) => t.network))],
 		links: targets.map((t) => t.url).filter(Boolean),
 		failed: targets

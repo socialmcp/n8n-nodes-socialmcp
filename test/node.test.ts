@@ -212,6 +212,7 @@ describe('post: other operations', () => {
 			parts: ['hello'],
 			scheduledAt: '2030-01-01T09:00:00.000Z',
 			publishedAt: null,
+			updatedAt: '2029-12-01T09:00:00.000Z',
 			networks: ['x', 'linkedin'],
 			links: ['https://l/1'],
 			failed: [{ network: 'x', account: 'me', code: 'x_down', message: 'X is down' }],
@@ -236,6 +237,24 @@ describe('post: other operations', () => {
 		api.on('GET', '/api/v1/posts', { body: { posts: [], nextCursor: null } });
 		await runNode({ resource: 'post', operation: 'getAll', filters: { status: 'scheduled, failed' } }, opts);
 		expect(api.seen[0].query.get('status')).toBe('scheduled,failed');
+	});
+
+	it('Updated Since lists posts changed since a time, read in the workflow timezone, on every page', async () => {
+		api.on('GET', '/api/v1/posts', (req, res) =>
+			send(res, 200, req.query.get('cursor')
+				? { posts: [post({ id: 'p2', status: 'published', updatedAt: '2030-01-01T11:00:00.000Z' })], nextCursor: '' }
+				: { posts: [post({ id: 'p1', status: 'failed', updatedAt: '2030-01-01T10:00:00.000Z' })], nextCursor: 'c2' }),
+		);
+		const out = await runNode(
+			{ resource: 'post', operation: 'getAll', returnAll: true, filters: { updatedSince: '2030-01-01T10:00:00', status: ['published', 'failed'] } },
+			{ ...opts, timezone: 'Europe/Berlin' },
+		);
+		expect(out.map((o) => [o.json.id, o.json.updatedAt])).toEqual([
+			['p1', '2030-01-01T10:00:00.000Z'],
+			['p2', '2030-01-01T11:00:00.000Z'],
+		]);
+		expect(api.seen.map((s) => s.query.get('updatedSince'))).toEqual(['2030-01-01T09:00:00.000Z', '2030-01-01T09:00:00.000Z']);
+		expect(api.seen[1].query.get('cursor')).toBe('c2');
 	});
 
 	it('stops at the limit', async () => {

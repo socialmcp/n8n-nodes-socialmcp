@@ -11,6 +11,7 @@ SocialMCP once, paste one SocialMCP API key into n8n, and post.
   with a clear message instead of failing later on the network.
 - Safe to retry: every post carries an idempotency key, so n8n's **Retry On Fail** never posts twice
   ([details](#retries-and-the-idempotency-key)).
+- **SocialMCP Trigger** starts a workflow when a post goes live, partly goes live, fails or is missed.
 - Works as a tool for n8n's **AI Agent**.
 
 [Installation](#installation) · [Credentials](#credentials) · [Operations](#operations) ·
@@ -39,11 +40,14 @@ n8n checks the key when you save the credential.
 
 | Resource | Operations |
 |---|---|
-| **Post** | Create (post now, schedule, or next posting slot), Get, Get Many (status and date filters, Return All), Update, Cancel, Retry, Delete (optionally also from the networks) |
+| **Post** | Create (post now, schedule, or next posting slot), Get, Get Many (status, date and Updated Since filters, Return All), Update, Cancel, Retry, Delete (optionally also from the networks) |
 | **Media** | Upload (image or video from a binary field), Add From URL |
 | **Account** | Get Many (your connected accounts) |
 | **Network** | Get Many (networks you can post to, with their character, thread and image limits) |
 | **Posting Slot** | Get Open (free slots in a date range), Get Next (where a new post would go) |
+
+**SocialMCP Trigger** (a polling trigger): starts the workflow when a post is published, partly published,
+fails or is missed. [More below](#socialmcp-trigger).
 
 Accounts, networks and posts are picked from dropdowns, or set by ID with an expression.
 
@@ -72,6 +76,17 @@ Put **Media → Upload** after a node that outputs a file (HTTP Request, Google 
 returns a media `id`; use it in **Media IDs** on the Create step, for example `{{ $json.id }}`. Images (JPG,
 PNG, WebP, GIF) up to 5 MB, videos (MP4, MOV) up to 1 GB; large videos are sent in parts. **Add From URL**
 takes a public link instead (Dropbox and Google Drive share links work).
+
+### SocialMCP Trigger
+
+Choose the outcomes under **Trigger On** and how often n8n checks. Each check asks SocialMCP for the posts
+that changed since the last one, so a post that fails after SocialMCP's own retries, or finishes on its
+last network after later posts went out, still starts the workflow, and no post starts it twice. It starts
+watching when you activate the workflow; testing the node in the editor shows your latest matching post.
+Use it to share a post's links once it's live, or to get a message when one fails.
+
+To catch up from your own code or a schedule instead, use **Post → Get Many** with **Updated Since** set to
+the **Updated At** of the last post you handled.
 
 ### Errors
 

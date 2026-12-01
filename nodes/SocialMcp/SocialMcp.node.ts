@@ -192,6 +192,7 @@ async function run(this: IExecuteFunctions, resource: string, operation: string,
 					status: toIdList(filters.status)?.join(','),
 					from: filters.from ? date('From', filters.from) : undefined,
 					to: filters.to ? date('To', filters.to) : undefined,
+					updatedSince: filters.updatedSince ? date('Updated Since', filters.updatedSince) : undefined,
 				};
 				const posts: IDataObject[] = [];
 				let cursor: string | undefined;
