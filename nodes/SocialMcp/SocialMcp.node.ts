@@ -188,9 +188,8 @@ async function run(this: IExecuteFunctions, resource: string, operation: string,
 				const limit = returnAll ? Infinity : (this.getNodeParameter('limit', i, 50) as number);
 				const filters = this.getNodeParameter('filters', i, {}) as IDataObject;
 				const simplify = this.getNodeParameter('simplify', i, true) as boolean;
-				const status = filters.status as string[] | undefined;
 				const qs: IDataObject = {
-					status: status?.length ? status.join(',') : undefined,
+					status: toIdList(filters.status)?.join(','),
 					from: filters.from ? date('From', filters.from) : undefined,
 					to: filters.to ? date('To', filters.to) : undefined,
 				};
@@ -309,7 +308,8 @@ function postCreateBody(this: IExecuteFunctions, i: number): IDataObject {
 	} else if (content === 'list') {
 		body.parts = partsFromList(node, this.getNodeParameter('partsList', i), i, 'Parts');
 	} else {
-		const text = this.getNodeParameter('text', i) as string;
+		// An expression can give a number, or nothing at all.
+		const text = String(this.getNodeParameter('text', i) ?? '');
 		if (!text.trim() && !toIdList(extra.mediaIds))
 			throw new NodeOperationError(node, "'Text' is empty", {
 				itemIndex: i,
@@ -347,25 +347,32 @@ function postCreateBody(this: IExecuteFunctions, i: number): IDataObject {
 		body.overrides = overrides;
 	}
 
-	body.idempotencyKey = (extra.idempotencyKey as string) || idempotencyKey.call(this, i);
+	const ownKey = String(extra.idempotencyKey ?? '').trim();
+	body.idempotencyKey = ownKey || idempotencyKey.call(this, i);
 	return body;
 }
 
 /**
  * The same key for the same item in the same run of this node, so n8n's "Retry On Fail" (and our own
  * retries) return the first post instead of posting twice. A new execution gets a new key.
+ *
+ * Execution IDs are only unique within one n8n: a new installation starts at 1 again, and an imported
+ * workflow keeps its node IDs. The start of the instance ID keeps those keys apart, so a moved workflow
+ * never gets an old post back (or an idempotency_conflict error) instead of posting.
  */
 function idempotencyKey(this: IExecuteFunctions, i: number): string {
 	let executionId: string | undefined;
+	let instance = '';
 	let runIndex = 0;
 	try {
 		executionId = this.getExecutionId();
+		instance = String(this.getInstanceId() ?? '').slice(0, 12);
 		runIndex = Number(this.getWorkflowDataProxy(i).$runIndex) || 0;
 	} catch {
 		// Fall through to a random key.
 	}
 	if (!executionId) return `n8n-${randomUUID()}`;
-	return `n8n-${executionId}-${this.getNode().id}-${runIndex}-${i}`.slice(0, 100);
+	return `n8n-${instance ? `${instance}-` : ''}${executionId}-${this.getNode().id}-${runIndex}-${i}`.slice(0, 100);
 }
 
 async function uploadMedia(this: IExecuteFunctions, i: number, alt: string | undefined): Promise<IDataObject> {

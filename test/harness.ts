@@ -24,6 +24,8 @@ export interface HarnessOptions {
 	apiKey?: string;
 	timezone?: string;
 	executionId?: string;
+	/** n8n's instance id (a sha256 hex, different on every n8n installation). */
+	instanceId?: string;
 	runIndex?: number;
 	continueOnFail?: boolean;
 	/** Stored files for binary data with an id (filesystem mode). */
@@ -140,6 +142,7 @@ function contexts(params: IDataObject, items: INodeExecutionData[], opts: Harnes
 		getInputData: () => items,
 		continueOnFail: () => opts.continueOnFail ?? false,
 		getExecutionId: () => opts.executionId as string,
+		getInstanceId: () => opts.instanceId ?? 'f00dfeed1234aaaabbbbccccddddeeeeffff0000111122223333444455556666',
 		getWorkflowDataProxy: () => ({ $runIndex: opts.runIndex ?? 0 }),
 	} as unknown as IExecuteFunctions;
 	const load = { ...base, getCurrentNodeParameter: (n: string) => all[n] } as unknown as ILoadOptionsFunctions;

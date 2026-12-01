@@ -167,7 +167,8 @@ export const postFields: INodeProperties[] = [
 		name: 'partsList',
 		type: 'json',
 		required: true,
-		default: '["First part", "Second part"]',
+		default: '',
+		placeholder: 'e.g. {{ $json.parts }} or ["First part", "Second part"]',
 		description:
 			'A list of texts, or of objects like {"text": "...", "mediaIds": ["med_..."]}. Up to 25 parts.',
 		displayOptions: { show: { resource: ['post'], operation: ['create'], content: ['list'] } },
@@ -260,7 +261,7 @@ export const postFields: INodeProperties[] = [
 				type: 'string',
 				default: '',
 				description:
-					'Sending the same key again returns the first post instead of posting twice. By default the node makes one per item, so n8n retries never post twice.',
+					"Sending the same key again returns the first post (even if it was canceled or failed) instead of posting again. Leave empty and the node makes one per item and execution, so 'Retry On Fail' never posts twice; retrying a failed execution from the Executions list is a new execution, so posts made before the failure go out again. To guard against that, map an ID unique to each post here, such as an RSS item's guid. Up to 100 characters.",
 			},
 			{
 				displayName: 'Network Versions',

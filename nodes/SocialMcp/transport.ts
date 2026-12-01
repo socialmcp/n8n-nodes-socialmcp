@@ -111,7 +111,7 @@ const HINTS: Record<number, string> = {
 	401: 'Check the API key in the SocialMCP credential. You can create a new key at https://getsocialmcp.com/app/settings?section=developers',
 	403: 'This API key is not allowed to do that. Some actions need the SocialMCP dashboard.',
 	404: 'Check the ID. It may have been deleted.',
-	409: 'Check that the account is still connected in SocialMCP.',
+	409: 'The post or account is not in a state that allows this right now (for example, it is being published, or the account needs reconnecting in SocialMCP).',
 	413: 'The file is larger than SocialMCP accepts (images up to 5 MB, videos up to 1 GB).',
 	415: 'Use a JPG, PNG, WebP or GIF image, or an MP4 or MOV video.',
 	422: 'Change the input so it fits the network, then run the node again.',

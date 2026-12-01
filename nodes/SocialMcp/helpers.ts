@@ -22,7 +22,8 @@ export function part(text: unknown, mediaIds?: unknown): Part {
 /** Thread parts from a JSON string or an expression's value: texts, or { text, mediaIds } objects. */
 export function partsFromList(node: INode, value: unknown, itemIndex: number, label: string): Part[] {
 	let list = value;
-	if (typeof list === 'string') {
+	if (typeof list === 'string' && !list.trim()) list = [];
+	else if (typeof list === 'string') {
 		try {
 			list = JSON.parse(list) as unknown;
 		} catch {

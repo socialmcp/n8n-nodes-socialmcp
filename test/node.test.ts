@@ -46,7 +46,7 @@ describe('post: create', () => {
 		expect(req.json).toEqual({
 			parts: [{ text: 'Shipped dark mode' }],
 			networks: ['x', 'linkedin'],
-			idempotencyKey: 'n8n-42-node-1111-0-0',
+			idempotencyKey: 'n8n-f00dfeed1234-42-node-1111-0-0',
 		});
 	});
 
@@ -91,7 +91,7 @@ describe('post: create', () => {
 		expect(api.seen[0].json).toEqual({
 			parts: [{ text: 'First' }, { text: 'Second', mediaIds: ['med_9'] }],
 			postingTime: 'next',
-			idempotencyKey: 'n8n-42-node-1111-0-0',
+			idempotencyKey: 'n8n-f00dfeed1234-42-node-1111-0-0',
 		});
 	});
 
@@ -103,7 +103,7 @@ describe('post: create', () => {
 			{ json: {} },
 		]);
 		const keys = api.seen.map((s) => s.json.idempotencyKey);
-		expect(keys).toEqual(['n8n-42-node-1111-3-0', 'n8n-42-node-1111-3-0', 'n8n-42-node-1111-3-1']);
+		expect(keys).toEqual(['n8n-f00dfeed1234-42-node-1111-3-0', 'n8n-f00dfeed1234-42-node-1111-3-0', 'n8n-f00dfeed1234-42-node-1111-3-1']);
 	});
 
 	it('uses a given idempotency key, and a random one outside a saved execution', async () => {
@@ -112,6 +112,51 @@ describe('post: create', () => {
 		await runNode({ resource: 'post', operation: 'create', text: 'Hi', networks: ['x'] }, { ...opts, executionId: undefined });
 		expect(api.seen[0].json.idempotencyKey).toBe('mine');
 		expect(api.seen[1].json.idempotencyKey).toMatch(/^n8n-[0-9a-f-]{36}$/);
+	});
+
+	it('gives the same workflow on another n8n instance its own keys, so restarted execution IDs never reuse a key', async () => {
+		// Moving a workflow to a new n8n (export/import keeps node IDs) starts execution IDs at 1 again.
+		api.on('POST', '/api/v1/posts', created());
+		const params = { resource: 'post', operation: 'create', text: 'Hi', networks: ['x'] };
+		await runNode(params, { ...opts, instanceId: 'aaaaaaaaaaaa0000000000000000000000000000000000000000000000000000' });
+		await runNode(params, { ...opts, instanceId: 'bbbbbbbbbbbb0000000000000000000000000000000000000000000000000000' });
+		const [a, b] = api.seen.map((s) => s.json.idempotencyKey as string);
+		expect(a).not.toBe(b);
+		expect(a.length).toBeLessThanOrEqual(100);
+	});
+
+	it('sends a mapped idempotency key that is a number as text', async () => {
+		api.on('POST', '/api/v1/posts', created());
+		await runNode({ resource: 'post', operation: 'create', text: 'Hi', networks: ['x'], additionalFields: { idempotencyKey: 12345 } }, opts);
+		expect(api.seen[0].json.idempotencyKey).toBe('12345');
+	});
+
+	it('posts a text expression that gives a number', async () => {
+		api.on('POST', '/api/v1/posts', created());
+		await runNode({ resource: 'post', operation: 'create', text: 2026, networks: ['x'] }, opts);
+		expect(api.seen[0].json.parts).toEqual([{ text: '2026' }]);
+	});
+
+	it('refuses an empty text from an expression that gives nothing', async () => {
+		await expect(runNode({ resource: 'post', operation: 'create', text: null, networks: ['x'] }, opts)).rejects.toThrow(/'Text' is empty/);
+		expect(api.seen).toHaveLength(0);
+	});
+
+	it('never posts the example parts when Thread From a List is left as it is', async () => {
+		api.on('POST', '/api/v1/posts', created());
+		const run = runNode({ resource: 'post', operation: 'create', content: 'list', networks: ['x'] }, opts);
+		await expect(run).rejects.toThrow(/'Parts' needs a list/);
+		expect(api.seen).toHaveLength(0);
+	});
+
+	it('never falls back to the default networks when chosen networks or accounts map to nothing', async () => {
+		api.on('POST', '/api/v1/posts', created());
+		for (const networks of [[], '', ' , ', null])
+			await expect(runNode({ resource: 'post', operation: 'create', text: 'Hi', postTo: 'networks', networks }, opts)).rejects.toThrow(/Choose at least one network/);
+		for (const accounts of [[], '', [''], null])
+			await expect(runNode({ resource: 'post', operation: 'create', text: 'Hi', postTo: 'accounts', accounts }, opts)).rejects.toThrow(/Choose at least one account/);
+		await expect(runNode({ resource: 'postingSlot', operation: 'getNext', accounts: [] }, opts)).rejects.toThrow(/Choose at least one account/);
+		expect(api.seen).toHaveLength(0);
 	});
 
 	it('explains a post that is too long, and does not retry it', async () => {
@@ -185,6 +230,12 @@ describe('post: other operations', () => {
 			['scheduled,failed', '500', null],
 			['scheduled,failed', '500', 'c2'],
 		]);
+	});
+
+	it('takes a status filter from an expression that gives text', async () => {
+		api.on('GET', '/api/v1/posts', { body: { posts: [], nextCursor: null } });
+		await runNode({ resource: 'post', operation: 'getAll', filters: { status: 'scheduled, failed' } }, opts);
+		expect(api.seen[0].query.get('status')).toBe('scheduled,failed');
 	});
 
 	it('stops at the limit', async () => {

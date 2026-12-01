@@ -9,7 +9,8 @@ SocialMCP once, paste one SocialMCP API key into n8n, and post.
 - A network's own version of the post (say, a longer LinkedIn text next to an X thread).
 - SocialMCP checks the length for every network before it accepts a post, so a too-long post fails in n8n
   with a clear message instead of failing later on the network.
-- Safe to retry: every post carries an idempotency key, so n8n's **Retry On Fail** never posts twice.
+- Safe to retry: every post carries an idempotency key, so n8n's **Retry On Fail** never posts twice
+  ([details](#retries-and-the-idempotency-key)).
 - Works as a tool for n8n's **AI Agent**.
 
 [Installation](#installation) · [Credentials](#credentials) · [Operations](#operations) ·
@@ -77,6 +78,15 @@ takes a public link instead (Dropbox and Google Drive share links work).
 SocialMCP's error message is shown in n8n, with its `code` (for example `too_long` with the length and the
 limit). A posting limit (HTTP 429) is never retried, because trying again won't change it; pick a later
 time or the next posting slot instead. Turn on **Continue On Fail** to route failed items onward.
+
+### Retries and the idempotency key
+
+Each item gets an idempotency key from its execution, so **Retry On Fail** (and the node's own retries
+when SocialMCP is briefly unreachable) returns the post already made instead of posting again. Retrying a
+whole failed execution from the **Executions** list is a new execution with new keys: items posted before
+the failure are posted again. If you retry executions that way, set **Idempotency Key** (under Additional
+Fields) to something unique to each post, such as an RSS item's `guid` or a sheet row ID. A key is used
+once: sending it again returns the first post, even if that post was canceled or failed.
 
 ### AI Agent
 
