@@ -1,6 +1,6 @@
 {
 	"name": "n8n-nodes-socialmcp",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"description": "Post and schedule to X, LinkedIn and more from n8n with SocialMCP, without your own developer app or API keys for each network.",
 	"license": "MIT",
 	"homepage": "https://getsocialmcp.com/docs/api",

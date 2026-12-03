@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+- Published from GitHub Actions with npm provenance, as n8n verification requires.
+
 ## 0.1.0
 
 First release.
