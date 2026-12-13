@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0
 
 - **Post → Create**: Content **X Article** publishes a long-form post on X with a title, written in
   Markdown, with an optional cover (Additional Fields → Article Cover Media ID).
