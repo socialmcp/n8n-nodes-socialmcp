@@ -3,6 +3,7 @@ import { NodeOperationError, type IDataObject, type INode } from 'n8n-workflow';
 export interface Part extends IDataObject {
 	text: string;
 	mediaIds?: string[];
+	article?: { title: string; cover?: string };
 }
 
 /** "med_1, med_2", ["med_1"] or nothing → a list of ids, or undefined when empty. */
@@ -17,6 +18,17 @@ export function part(text: unknown, mediaIds?: unknown): Part {
 	const ids = toIdList(mediaIds);
 	if (ids) p.mediaIds = ids;
 	return p;
+}
+
+/**
+ * An X Article as one part: the text is its body in Markdown. Its media is worked out by SocialMCP (the cover
+ * and the images in the text), so no mediaIds are sent.
+ */
+export function articlePart(text: unknown, title: unknown, cover?: unknown): Part {
+	const article: { title: string; cover?: string } = { title: String(title ?? '').trim() };
+	const coverId = String(cover ?? '').trim();
+	if (coverId) article.cover = coverId;
+	return { text: String(text ?? ''), article };
 }
 
 /** Thread parts from a JSON string or an expression's value: texts, or { text, mediaIds } objects. */

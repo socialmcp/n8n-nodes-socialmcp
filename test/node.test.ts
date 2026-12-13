@@ -75,6 +75,27 @@ describe('post: create', () => {
 		expect(api.seen[0].json.networks).toBeUndefined();
 	});
 
+	it('publishes an X Article: the title and cover go on the part, beside the Markdown text', async () => {
+		api.on('POST', '/api/v1/posts', created({ kind: 'article' }));
+		const articleText = '## The problem\n\nOur CI took **22 minutes**.';
+		const base = { resource: 'post', operation: 'create', content: 'article', articleText, networks: ['x'] };
+		await runNode({ ...base, articleTitle: ' How we cut our build time in half ', additionalFields: { articleCover: 'med_cover', mediaIds: 'med_9' } }, opts);
+		await runNode({ ...base, articleTitle: 'No cover' }, opts);
+		expect(api.seen[0].json).toEqual({
+			parts: [{ text: articleText, article: { title: 'How we cut our build time in half', cover: 'med_cover' } }],
+			networks: ['x'],
+			idempotencyKey: 'n8n-f00dfeed1234-42-node-1111-0-0',
+		});
+		expect(api.seen[1].json.parts).toEqual([{ text: articleText, article: { title: 'No cover' } }]);
+	});
+
+	it('refuses an X Article with no title or no text before calling the API', async () => {
+		const base = { resource: 'post', operation: 'create', content: 'article', networks: ['x'] };
+		await expect(runNode({ ...base, articleTitle: ' ', articleText: 'Body' }, opts)).rejects.toThrow(/'Title' is empty/);
+		await expect(runNode({ ...base, articleTitle: 'A title', articleText: '' }, opts)).rejects.toThrow(/'Text' is empty/);
+		expect(api.seen).toHaveLength(0);
+	});
+
 	it('adds thread parts from a list to the next posting slot on the default networks', async () => {
 		api.on('POST', '/api/v1/posts', created());
 		await runNode(
@@ -287,6 +308,15 @@ describe('post: other operations', () => {
 		expect(deleted.json.deleted).toBe(true);
 		expect(api.seen[4].query.get('fromNetworks')).toBe('true');
 		expect(api.seen[5].query.has('fromNetworks')).toBe(false);
+	});
+
+	it("updates an X Article's title and cover with its text, and refuses a new title with no text", async () => {
+		api.on('PATCH', '/api/v1/posts/pst_1', { body: post({ kind: 'article' }) });
+		const postId = { __rl: true, mode: 'id', value: 'pst_1' };
+		await runNode({ resource: 'post', operation: 'update', postId, updateFields: { text: '# Shorter', articleTitle: 'A new title', articleCover: 'med_2' } }, opts);
+		expect(api.seen[0].json).toEqual({ parts: [{ text: '# Shorter', article: { title: 'A new title', cover: 'med_2' } }] });
+		await expect(runNode({ resource: 'post', operation: 'update', postId, updateFields: { articleTitle: 'A new title' } }, opts)).rejects.toThrow(/needs the Article's 'Text'/);
+		expect(api.seen).toHaveLength(1);
 	});
 
 	it('refuses an update with nothing to change', async () => {

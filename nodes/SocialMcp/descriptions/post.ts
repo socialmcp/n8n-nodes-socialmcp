@@ -121,8 +121,36 @@ export const postFields: INodeProperties[] = [
 				value: 'list',
 				description: 'Thread parts from an expression, such as the output of an AI step',
 			},
+			{
+				name: 'X Article',
+				value: 'article',
+				description:
+					'A long-form post on X with a title, written in Markdown. For X accounts with X Premium.',
+			},
 		],
 		default: 'text',
+	},
+	{
+		displayName: 'Title',
+		name: 'articleTitle',
+		type: 'string',
+		required: true,
+		default: '',
+		placeholder: 'e.g. How we cut our build time in half',
+		description: "The Article's title, up to 300 characters",
+		displayOptions: { show: { resource: ['post'], operation: ['create'], content: ['article'] } },
+	},
+	{
+		displayName: 'Text',
+		name: 'articleText',
+		type: 'string',
+		typeOptions: { rows: 10 },
+		required: true,
+		default: '',
+		placeholder: 'e.g. ## The problem',
+		description:
+			'The Article in Markdown: # and ## headings, **bold**, *italic*, links, lists, > quotes, code blocks and tables. An uploaded image goes on its own line as ![description](media ID).',
+		displayOptions: { show: { resource: ['post'], operation: ['create'], content: ['article'] } },
 	},
 	{
 		displayName: 'Text',
@@ -251,6 +279,14 @@ export const postFields: INodeProperties[] = [
 		displayOptions: show(['create']),
 		options: [
 			{
+				displayName: 'Article Cover Media ID',
+				name: 'articleCover',
+				type: 'string',
+				default: '',
+				placeholder: 'e.g. med_abc123',
+				description: "The cover image of an X Article, as an ID from the Media resource. Used when 'Content' is X Article.",
+			},
+			{
 				...mediaIdsField,
 				description:
 					'Images (or one video) to attach to a single post, as IDs from the Media resource, separated by commas',
@@ -322,24 +358,31 @@ export const postFields: INodeProperties[] = [
 		displayOptions: show(['update']),
 		options: [
 			{
-				displayName: 'Text',
-				name: 'text',
+				displayName: 'Article Cover Media ID',
+				name: 'articleCover',
 				type: 'string',
-				typeOptions: { rows: 4 },
 				default: '',
-				description: 'New text for a single post',
+				placeholder: 'e.g. med_abc123',
+				description: "A new cover image for an X Article, as an ID from the Media resource. Sent with 'Article Title' and 'Text'.",
+			},
+			{
+				displayName: 'Article Title',
+				name: 'articleTitle',
+				type: 'string',
+				default: '',
+				description:
+					"A new title for an X Article. Sent with the new 'Text'; new text alone keeps the title and cover.",
 			},
 			{
 				...mediaIdsField,
 				description: "Media to attach with the new 'Text', separated by commas",
 			},
 			{
-				displayName: 'Thread Parts',
-				name: 'partsList',
-				type: 'json',
-				default: '[]',
-				description:
-					'New thread parts: a list of texts, or of objects like {"text": "...", "mediaIds": ["med_..."]}',
+				displayName: 'Move to Next Posting Slot',
+				name: 'nextSlot',
+				type: 'boolean',
+				default: false,
+				description: 'Whether to move the post to the next posting slot open on all its accounts',
 			},
 			{
 				displayName: 'Scheduled At',
@@ -349,11 +392,20 @@ export const postFields: INodeProperties[] = [
 				description: 'Move the post to this time',
 			},
 			{
-				displayName: 'Move to Next Posting Slot',
-				name: 'nextSlot',
-				type: 'boolean',
-				default: false,
-				description: 'Whether to move the post to the next posting slot open on all its accounts',
+				displayName: 'Text',
+				name: 'text',
+				type: 'string',
+				typeOptions: { rows: 4 },
+				default: '',
+				description: 'New text for a single post, or for an X Article (in Markdown)',
+			},
+			{
+				displayName: 'Thread Parts',
+				name: 'partsList',
+				type: 'json',
+				default: '[]',
+				description:
+					'New thread parts: a list of texts, or of objects like {"text": "...", "mediaIds": ["med_..."]}',
 			},
 		],
 	},

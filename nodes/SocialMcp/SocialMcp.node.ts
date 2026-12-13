@@ -23,7 +23,7 @@ import {
 	postingSlotOperations,
 } from './descriptions/other';
 import { postFields, postOperations } from './descriptions/post';
-import { multipart, part, partsFromList, simplifyPost, toIdList, toIso, type Part } from './helpers';
+import { articlePart, multipart, part, partsFromList, simplifyPost, toIdList, toIso, type Part } from './helpers';
 import { apiRequest, type RequestArgs } from './transport';
 
 const IMAGE_LIMIT = 5 * 1024 * 1024;
@@ -212,7 +212,15 @@ async function run(this: IExecuteFunctions, resource: string, operation: string,
 				const body: IDataObject = {};
 				if (fields.partsList !== undefined && fields.partsList !== '[]' && fields.partsList !== '')
 					body.parts = partsFromList(this.getNode(), fields.partsList, i, 'Thread Parts');
-				else if (fields.text) {
+				else if (String(fields.articleTitle ?? '').trim()) {
+					// The API takes a new title and cover on the part, beside its text.
+					if (!fields.text)
+						throw new NodeOperationError(this.getNode(), "'Article Title' needs the Article's 'Text' too", {
+							itemIndex: i,
+							description: "Add 'Text' under 'Update Fields'. To change only the text, leave 'Article Title' out: the title and cover are kept.",
+						});
+					body.parts = [articlePart(fields.text, fields.articleTitle, fields.articleCover)];
+				} else if (fields.text) {
 					if (fields.mediaIds) body.parts = [part(fields.text, fields.mediaIds)];
 					else body.text = fields.text;
 				}
@@ -308,6 +316,20 @@ function postCreateBody(this: IExecuteFunctions, i: number): IDataObject {
 		body.parts = parts;
 	} else if (content === 'list') {
 		body.parts = partsFromList(node, this.getNodeParameter('partsList', i), i, 'Parts');
+	} else if (content === 'article') {
+		const title = String(this.getNodeParameter('articleTitle', i) ?? '');
+		const text = String(this.getNodeParameter('articleText', i) ?? '');
+		if (!title.trim())
+			throw new NodeOperationError(node, "'Title' is empty", {
+				itemIndex: i,
+				description: 'Give the Article a title, or map it from an earlier step.',
+			});
+		if (!text.trim())
+			throw new NodeOperationError(node, "'Text' is empty", {
+				itemIndex: i,
+				description: 'Write the Article in Markdown, or map it from an earlier step.',
+			});
+		body.parts = [articlePart(text, title, extra.articleCover)];
 	} else {
 		// An expression can give a number, or nothing at all.
 		const text = String(this.getNodeParameter('text', i) ?? '');

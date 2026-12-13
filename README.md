@@ -40,7 +40,7 @@ n8n checks the key when you save the credential.
 
 | Resource | Operations |
 |---|---|
-| **Post** | Create (post now, schedule, or next posting slot), Get, Get Many (status, date and Updated Since filters, Return All), Update, Cancel, Retry, Delete (optionally also from the networks) |
+| **Post** | Create (post now, schedule, or next posting slot; a post, a thread or an X Article), Get, Get Many (status, date and Updated Since filters, Return All), Update, Cancel, Retry, Delete (optionally also from the networks) |
 | **Media** | Upload (image or video from a binary field), Add From URL |
 | **Account** | Get Many (your connected accounts) |
 | **Network** | Get Many (networks you can post to, with their character, thread and image limits) |
@@ -69,6 +69,13 @@ Content **Thread** lets you type the parts. **Thread From a List** takes the par
 for example the output of an AI step: `{{ $json.parts }}` where `parts` is `["First", "Second"]` or
 `[{ "text": "First", "mediaIds": ["med_..."] }]`. Networks without threads (like LinkedIn) get the parts
 as one post, or set a **Network Version** for them under Additional Fields.
+
+### X Articles
+
+Content **X Article** publishes a long-form post on X: a **Title** and a **Text** written in Markdown
+(headings, bold, lists, quotes, code blocks, tables), for example the output of an AI step:
+`{{ $json.markdown }}`. Add a cover under Additional Fields → **Article Cover Media ID** (an `id` from
+**Media → Upload**). Articles go to X only, on accounts with X Premium, so set Post To → Networks → X.
 
 ### Images and videos
 

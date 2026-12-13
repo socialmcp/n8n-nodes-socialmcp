@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **Post → Create**: Content **X Article** publishes a long-form post on X with a title, written in
+  Markdown, with an optional cover (Additional Fields → Article Cover Media ID).
+- **Post → Update**: Article Title and Article Cover Media ID, sent with the new Text.
+
 ## 0.1.1
 
 - Published from GitHub Actions with npm provenance, as n8n verification requires.
